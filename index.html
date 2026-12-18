@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Hanzi Writing Deck</title>
+    <link rel="stylesheet" href="/src/page.css" />
+  </head>
+  <body>
+    <main>
+      <h1>Hanzi Writing Deck</h1>
+      <p>Turns Chinese words into an Anki deck that tests handwriting. Type one word per line, as characters (学习) or pinyin with tone numbers (xue2xi2, lv4 for lǜ).</p>
+
+      <form id="add">
+        <label for="typed">Words</label>
+        <textarea id="typed" rows="5" placeholder="学习&#10;xie4xie&#10;lv4" lang="zh" autocapitalize="off" autocomplete="off" spellcheck="false"></textarea>
+        <button type="submit" id="lookup" disabled>Loading dictionary…</button>
+      </form>
+      <p id="status" role="status" aria-live="polite"></p>
+
+      <section id="choices" aria-label="Choose a word"></section>
+
+      <section aria-labelledby="list-title">
+        <h2 id="list-title">Deck words (<span id="count">0</span>)</h2>
+        <ol id="list"></ol>
+      </section>
+
+      <details id="settings">
+        <summary>Stroke checking defaults</summary>
+        <p>Each card's Settings panel can still change these on that device.</p>
+        <label>Stroke shape
+          <select name="shape"><option value="strict">Strict</option><option value="normal" selected>Normal</option><option value="relaxed">Relaxed</option><option value="loose">Loose</option></select>
+        </label>
+        <label>Strokes drawn backwards
+          <select name="backwards"><option value="0" selected>Wrong</option><option value="1">Accepted</option></select>
+        </label>
+        <label>Accept a stroke after
+          <select name="autoAccept"><option value="0" selected>Never</option><option value="2">2 misses</option><option value="4">4 misses</option></select>
+        </label>
+      </details>
+
+      <button type="button" id="download" disabled>Download deck</button>
+      <p class="small">Import the file into Anki. Importing a newer version updates the same words and keeps their reviews.</p>
+      <p class="small">Uses Hanzi Writer, Make Me a Hanzi, CC-CEDICT and wordfreq. <a href="NOTICE.txt">Credits and licences</a>.</p>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

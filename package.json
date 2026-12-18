@@ -1,0 +1,31 @@
+{
+  "name": "hanzi-writing-deck",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "test": "vitest run",
+    "strokes": "mkdir -p public/strokes && cp node_modules/hanzi-writer-data/*.json node_modules/hanzi-writer-data/ARPHICPL.TXT public/strokes/",
+    "predev": "npm run strokes",
+    "prebuild": "npm run strokes",
+    "anki-check": "node scripts/build-test-decks.ts && .venv/bin/python scripts/anki_check.py",
+    "dict": ".venv/bin/python scripts/build_dict.py --top 30000"
+  },
+  "dependencies": {
+    "ankipack": "^0.3.2",
+    "hanzi-writer-data": "^2.0.1",
+    "sql.js": "^1.17.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "@types/sql.js": "^1.16.1",
+    "cc-cedict": "^1.2.1",
+    "typescript": "^7.1.2",
+    "vite": "^6.4.6",
+    "vitest": "^3.2.7"
+  },
+  "engines": {
+    "node": ">=20.19"
+  }
+}

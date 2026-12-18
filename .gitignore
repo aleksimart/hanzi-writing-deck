@@ -1,0 +1,7 @@
+node_modules
+dist
+public/strokes
+.venv
+out
+*.apkg
+*.zip

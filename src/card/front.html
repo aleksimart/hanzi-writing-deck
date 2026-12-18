@@ -1,0 +1,23 @@
+<div id="hw" class="hw">
+  <!--PROMPT-->
+  <div class="slots"></div>
+  <div class="pad tappable"></div>
+  <div class="status">&nbsp;</div>
+  <div class="buttons">
+    <button type="button" class="hint tappable">Hint</button>
+    <button type="button" class="redo tappable">Start over</button>
+    <button type="button" class="gear tappable" aria-expanded="false">Settings</button>
+  </div>
+  <div class="settings" hidden>
+    <div class="row"><span>Stroke shape</span><div class="seg" data-key="shape">
+      <button type="button" class="tappable" data-v="strict">Strict</button><button type="button" class="tappable" data-v="normal">Normal</button><button type="button" class="tappable" data-v="relaxed">Relaxed</button><button type="button" class="tappable" data-v="loose">Loose</button></div></div>
+    <div class="row"><span>Strokes drawn backwards</span><div class="seg" data-key="backwards">
+      <button type="button" class="tappable" data-v="0">Wrong</button><button type="button" class="tappable" data-v="1">Accepted</button></div></div>
+    <div class="row"><span>Accept a stroke after</span><div class="seg" data-key="autoAccept">
+      <button type="button" class="tappable" data-v="0">Never</button><button type="button" class="tappable" data-v="2">2 misses</button><button type="button" class="tappable" data-v="4">4 misses</button></div></div>
+    <div class="note">Changes restart this card. A stroke accepted after misses counts as help.</div>
+  </div>
+  <div class="word" hidden>{{Hanzi}}</div>
+  <div class="ver">card v1</div>
+</div>
+<script type="application/json" id="hw-strokes">{{Stroke data}}</script>

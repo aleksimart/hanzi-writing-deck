@@ -1,0 +1,136 @@
+Hanzi Writing deck builder: third-party notices
+================================================
+
+The page and the Anki decks it builds contain the following third-party work.
+The project's own code is under the MIT licence in LICENSE.
+
+1. Hanzi Writer v3.7.3 (inlined in every card)
+   https://github.com/chanind/hanzi-writer
+   Copyright (c) 2014 David Chanin. MIT licence (text in section 7).
+
+2. Stroke data: hanzi-writer-data 2.0.1 (served from strokes/, copied into each note)
+   https://github.com/chanind/hanzi-writer-data
+   Derived from Make Me a Hanzi and the Arphic PL KaitiM / UKai fonts.
+   Arphic Public License; full text in strokes/ARPHICPL.TXT and, inside every
+   deck, in the media file _hw_ARPHICPL.txt.
+
+3. Radicals (card back): derived from Make Me a Hanzi dictionary.txt
+   https://github.com/skishore/makemeahanzi
+   LGPL-3.0-or-later (https://www.gnu.org/licenses/lgpl-3.0.html).
+   The unminified source is src/card/radicals.js in this repository.
+
+4. Dictionary (dict.tsv): CC-CEDICT
+   https://cc-cedict.org/wiki/
+   Copyright MDBG and the CC-CEDICT contributors.
+   CC BY-SA 3.0 (https://creativecommons.org/licenses/by-sa/3.0/).
+   Changed: entries filtered, merged and cross-reference markup removed by
+   scripts/build_dict.py. dict.tsv is shared under the same licence.
+
+5. Word frequency order (dict.tsv): wordfreq 3.1.1 by Robyn Speer
+   https://github.com/rspeer/wordfreq
+   Data under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/).
+   wordfreq's Chinese data draws on Wikipedia, OPUS OpenSubtitles 2018
+   (OpenSubtitles, http://www.opensubtitles.org/), SUBTLEX-CH by Marc Brysbaert
+   et al. (freely available data, http://crr.ugent.be/programs-data/subtitle-frequencies),
+   Google Books Ngrams (http://books.google.com/ngrams), the Leeds Internet
+   Corpus, ParaCrawl, OSCAR, NewsCrawl, GlobalVoices, Twitter, Reddit and the
+   Jieba word list.
+
+6. ankipack 0.3.2 and sql.js (bundled into the page's script)
+   https://github.com/ImGajeed76/ankipack   -  MIT licence, text below
+   https://github.com/sql-js/sql.js           -  MIT licence, text below
+
+7. Licence texts
+----------------
+
+--- Hanzi Writer ---
+MIT License
+
+Copyright (c) 2014 David Chanin
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+--- ankipack ---
+MIT License
+
+Copyright (c) 2026 Oliver Seifert
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+--- sql.js ---
+MIT license
+===========
+
+Copyright (c) 2017 sql.js authors (see AUTHORS)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+
+# Some portions of the Makefile taken from:
+Copyright 2017 Ryusei Yamaguchi
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of
+this software and associated documentation files (the "Software"), to deal in
+the Software without restriction, including without limitation the rights to
+use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software is furnished to do so,
+subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
+IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
