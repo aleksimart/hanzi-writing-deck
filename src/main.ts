@@ -18,6 +18,29 @@ const BASE = import.meta.env.BASE_URL;
 
 let dict: Dict;
 const words: Word[] = [];
+const selects = [...document.querySelectorAll<HTMLSelectElement>("#settings select")];
+
+// The list and settings stay in this browser between visits (localStorage: never sent anywhere).
+const SAVE_KEY = "hzw-state";
+function save() {
+  const settings = Object.fromEntries(selects.map((s) => [s.name, s.value]));
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ words, settings }));
+  } catch {} // storage full or blocked (some private windows): the page still works, it just won't remember
+}
+try {
+  const saved = JSON.parse(localStorage.getItem(SAVE_KEY) ?? "null");
+  if (Array.isArray(saved?.words)) words.push(...saved.words.filter((w: Word) => typeof w?.hanzi === "string"));
+  for (const s of selects) if ([...s.options].some((o) => o.value === saved?.settings?.[s.name])) s.value = saved.settings[s.name];
+} catch {} // unreadable save: start empty
+$("#settings").addEventListener("change", save);
+
+$("#clear").addEventListener("click", () => {
+  if (!confirm(`Remove all ${words.length} words from this list? Words already imported into Anki stay there.`)) return;
+  words.length = 0;
+  status.textContent = "List cleared.";
+  render();
+});
 
 fetch(`${BASE}dict.tsv`)
   .then((r) => (r.ok ? r.text() : Promise.reject(new Error(`HTTP ${r.status}`))))
@@ -137,6 +160,7 @@ function render() {
         input.addEventListener("input", () => {
           w[key] = input.value;
           if (key === "hanzi") w.reading = undefined; // other characters: the dictionary reading no longer applies
+          save();
         });
         l.append(input);
         li.append(l);
@@ -157,7 +181,8 @@ function render() {
   for (const b of choices.querySelectorAll<HTMLButtonElement>("button[data-id]"))
     b.setAttribute("aria-pressed", String(words.some((w) => guidOf(w) === b.dataset.id)));
   $("#count").textContent = String(words.length);
-  downloadButton.disabled = !words.length;
+  downloadButton.disabled = $<HTMLButtonElement>("#clear").disabled = !words.length;
+  save();
 }
 
 /** Stroke data for these characters; any the data set lacks are listed instead. */
@@ -182,9 +207,7 @@ downloadButton.addEventListener("click", async () => {
     status.textContent = "No word has Chinese characters in it.";
     return;
   }
-  const defaults = Object.fromEntries(
-    [...document.querySelectorAll<HTMLSelectElement>("#settings select")].map((s) => [s.name, s.value]),
-  ) as unknown as CardDefaults;
+  const defaults = Object.fromEntries(selects.map((s) => [s.name, s.value])) as unknown as CardDefaults;
   downloadButton.disabled = true;
   status.textContent = "Building the deck…";
   try {
@@ -213,3 +236,5 @@ downloadButton.addEventListener("click", async () => {
     downloadButton.disabled = false;
   }
 });
+
+render(); // show a saved list
