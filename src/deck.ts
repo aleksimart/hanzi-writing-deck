@@ -26,6 +26,9 @@ export interface CardParts {
   frontHtml: string;
   backHtml: string;
   css: string;
+  pinyin: string; // pinyin.js
+  pinyinFrontHtml: string;
+  pinyinBackHtml: string;
   licence: string; // Arphic licence text: its terms say it must travel with the stroke data
 }
 
@@ -36,23 +39,30 @@ export const DECK_ID = 1797600000001;
 export const NOTETYPE_ID = 1797600000002;
 export const guidOf = (w: Pick<Word, "hanzi" | "reading">) => (w.reading ? `hzw-${w.hanzi}#${w.reading}` : `hzw-${w.hanzi}`);
 
-const PROMPTS = {
+const WRITE_PROMPTS = {
   Meaning: '<div class="meaning">{{Meaning}}</div>',
   Pinyin:
     '<div class="pinyin">{{Pinyin}}</div>' +
     '{{#Hint}}<div class="clue">({{Hint}})</div>{{/Hint}}' +
     '{{#Context}}<div class="clue">as in {{Context}}</div>{{/Context}}',
 };
+const TYPE_PROMPTS = {
+  // the meaning tells apart readings of one character, such as 长 cháng / zhǎng
+  "Hanzi → type pinyin": '<div class="answer">{{Hanzi}}</div><div class="meaning small">{{Meaning}}</div>',
+  "Meaning → type pinyin": '<div class="meaning">{{Meaning}}</div>',
+};
 
 const script = (js: string) => `<script>${js}</script>`;
 
 export function makeNotetype(p: CardParts): Notetype {
   const back = p.backHtml + script(p.hanziWriter) + script(p.radicals) + script(p.back);
+  const pinyinBack = p.pinyinBackHtml + script(p.pinyin);
   return new Notetype({
     id: NOTETYPE_ID,
     name: "Hanzi Writing",
     css: p.css,
-    // The order of fields and templates is fixed too: Anki can't update notes once their note type changes shape.
+    // The order of fields and templates is fixed too: Anki can't update notes once their note type changes shape,
+    // unless the import ticks "Merge note types" (needed once, for decks from before the pinyin cards).
     fields: [
       { name: "Hanzi" },
       { name: "Pinyin" },
@@ -61,11 +71,18 @@ export function makeNotetype(p: CardParts): Notetype {
       { name: "Context" },
       { name: "Stroke data", plainText: true },
     ],
-    templates: Object.entries(PROMPTS).map(([name, prompt]) => ({
-      name,
-      questionFormat: p.frontHtml.replace("<!--PROMPT-->", prompt) + script(p.hanziWriter) + script(p.front),
-      answerFormat: back,
-    })),
+    templates: [
+      ...Object.entries(WRITE_PROMPTS).map(([name, prompt]) => ({
+        name,
+        questionFormat: p.frontHtml.replace("<!--PROMPT-->", prompt) + script(p.hanziWriter) + script(p.front),
+        answerFormat: back,
+      })),
+      ...Object.entries(TYPE_PROMPTS).map(([name, prompt]) => ({
+        name,
+        questionFormat: p.pinyinFrontHtml.replace("<!--PROMPT-->", prompt) + script(p.pinyin),
+        answerFormat: pinyinBack,
+      })),
+    ],
   });
 }
 

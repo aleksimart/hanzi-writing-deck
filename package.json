@@ -9,7 +9,7 @@
     "strokes": "mkdir -p public/strokes && cp node_modules/hanzi-writer-data/*.json node_modules/hanzi-writer-data/ARPHICPL.TXT public/strokes/",
     "predev": "npm run strokes",
     "prebuild": "npm run strokes",
-    "anki-check": "node scripts/build-test-decks.ts && .venv/bin/python scripts/anki_check.py",
+    "anki-check": "mkdir -p out && git show 1006ab2:src/deck.ts > out/deck-v1.ts && node scripts/build-test-decks.ts && .venv/bin/python scripts/anki_check.py",
     "dict": ".venv/bin/python scripts/build_dict.py --top 30000"
   },
   "dependencies": {

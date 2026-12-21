@@ -2,6 +2,7 @@ import initSqlJs from "sql.js";
 import sqlWasm from "sql.js/dist/sql-wasm.wasm?url";
 import { buildPackage, DECK_NAME, guidOf, withDefaults, type CardDefaults, type Strokes, type Word } from "./deck";
 import { cardParts } from "./card-parts";
+import { parseAnkiExport } from "./anki-import";
 import { lookup, parseDict, toMarks, toWord, type Dict, type Entry } from "./lookup";
 
 const $ = <T extends HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
@@ -86,6 +87,31 @@ $("#add").addEventListener("submit", (event) => {
   render();
 });
 
+// The warning comes first; Continue is a fresh tap, so browsers still allow it to open the file picker.
+$("#import-choose").addEventListener("click", () => $<HTMLDialogElement>("#import-warning").showModal());
+$("#import-ok").addEventListener("click", () => $<HTMLInputElement>("#import").click());
+$<HTMLInputElement>("#import").addEventListener("change", async (event) => {
+  const input = event.target as HTMLInputElement;
+  const file = input.files?.[0];
+  if (!file) return;
+  const { words: found, other, changed, noIds } = parseAnkiExport(await file.text());
+  input.value = ""; // choosing the same file again fires change again
+  const added = found.filter(addWord).length;
+  if (other.length) typed.value = [typed.value.trim(), ...other].filter(Boolean).join("\n");
+  status.textContent = [
+    found.length || other.length ? `Loaded ${added} word${added === 1 ? "" : "s"} from ${file.name}.` : `No words found in ${file.name}. Export as Notes in Plain Text.`,
+    found.length > added ? `${found.length - added} were already in the list.` : "",
+    other.length ? `${other.length} from other decks are in the Words box: tap Look up to add them.` : "",
+    changed.length
+      ? `Characters changed in Anki: ${changed.join(", ")}. Kept as before, so Anki updates the same notes. For a different word, add it as a new word.`
+      : "",
+    noIds ? "The file has no note IDs: export again with “Include unique identifier” ticked, so words come back with your edits." : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+  render();
+});
+
 /** Several matches for one typed line: a short list, most frequent first. Each option toggles its word in and out of the deck. */
 function showChoice(line: string, matches: Entry[]) {
   const box = document.createElement("div");
@@ -157,9 +183,9 @@ function render() {
         input.name = key;
         input.value = w[key] ?? "";
         if (key === "hanzi" || key === "context") input.lang = "zh";
+        input.readOnly = key === "hanzi"; // the characters are the word's ID in Anki: see the warning before an import
         input.addEventListener("input", () => {
           w[key] = input.value;
-          if (key === "hanzi") w.reading = undefined; // other characters: the dictionary reading no longer applies
           save();
         });
         l.append(input);

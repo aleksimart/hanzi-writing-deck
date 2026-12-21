@@ -29,3 +29,12 @@ button:disabled { cursor: default; opacity: 0.6; }
 
 details { margin: 1.2rem 0; }
 summary { cursor: pointer; font-weight: 600; min-height: 44px; display: flex; align-items: center; }
+
+.import { border: 2px solid var(--accent); border-radius: 8px; padding: 0.2rem 0.9rem 0.6rem; margin: 1.2rem 0; }
+.import h2 { margin-top: 0.6rem; }
+.import ol { padding-left: 1.3rem; margin: 0.4rem 0 0.6rem; }
+#list li input[readonly] { border-style: dashed; }
+#import-warning { max-width: 26rem; border: 2px solid var(--accent); border-radius: 8px; padding: 0.4rem 1.2rem 1rem; }
+#import-warning h2 { color: var(--accent); }
+#import-warning::backdrop { background: rgb(0 0 0 / 0.4); }
+#import-ok { background: var(--accent); color: #fff; border-color: var(--accent); }

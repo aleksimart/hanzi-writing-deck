@@ -1,8 +1,11 @@
-// Builds out/v1-a.apkg and, 2 s later, out/v1-b.apkg (an edited meaning, a new word, a CSS change)
-// for scripts/anki_check.py. Run: node scripts/build-test-decks.ts
+// Builds out/v1-a.apkg with the deck code from before the pinyin cards (out/deck-v1.ts, from git) and,
+// 2 s later, out/v1-b.apkg with today's code (pinyin cards, an edited meaning, a new word, a CSS change)
+// and out/v1-c.apkg (another edit) for scripts/anki_check.py. Run: npm run anki-check
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import initSqlJs from "sql.js";
 import { buildPackage, type CardParts, type Strokes, type Word } from "../src/deck.ts";
+// @ts-ignore: written by npm run anki-check
+import { buildPackage as buildV1 } from "../out/deck-v1.ts";
 
 const card = (f: string) => readFileSync(`src/card/${f}`, "utf8");
 const parts: CardParts = {
@@ -12,6 +15,9 @@ const parts: CardParts = {
   back: card("back.js"),
   frontHtml: card("front.html"),
   backHtml: card("back.html"),
+  pinyin: card("pinyin.js"),
+  pinyinFrontHtml: card("pinyin-front.html"),
+  pinyinBackHtml: card("pinyin-back.html"),
   css: card("style.css"),
   licence: readFileSync("node_modules/hanzi-writer-data/ARPHICPL.TXT", "utf8"),
 };
@@ -34,8 +40,11 @@ for (const c of new Set([...a, ...b].map((w) => w.hanzi).join("")))
 
 const SQL = await initSqlJs();
 mkdirSync("out", { recursive: true });
-writeFileSync("out/v1-a.apkg", await buildPackage(a, strokes, parts).toUint8Array(SQL));
+writeFileSync("out/v1-a.apkg", await buildV1(a, strokes, parts).toUint8Array(SQL));
 await new Promise((r) => setTimeout(r, 2000)); // Anki only takes a note or note type that is newer than its own
 const cssB = { ...parts, css: parts.css + "\n/* test-b */\n" };
 writeFileSync("out/v1-b.apkg", await buildPackage(b, strokes, cssB).toUint8Array(SQL));
-console.log("built out/v1-a.apkg, out/v1-b.apkg");
+await new Promise((r) => setTimeout(r, 2000));
+const c = b.map((w) => (w.hanzi === "谢谢" ? { ...w, meaning: "thanks" } : w));
+writeFileSync("out/v1-c.apkg", await buildPackage(c, strokes, cssB).toUint8Array(SQL));
+console.log("built out/v1-a.apkg, out/v1-b.apkg, out/v1-c.apkg");

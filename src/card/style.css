@@ -41,3 +41,10 @@
 [hidden] { display: none !important; }
 .ver { margin-top: 14px; color: var(--faint); font-size: 12px; }
 .clue { color: var(--soft); font-style: italic; }
+.py-in { font: inherit; font-size: 22px; width: 100%; max-width: 360px; box-sizing: border-box; margin-top: 14px; padding: 10px 12px;
+  border: 1px solid var(--faint); border-radius: 8px; background: var(--paper); color: var(--ink); text-align: center; }
+.py-live { color: var(--soft); font-size: 20px; margin-top: 6px; min-height: 1.45em; }
+.py-you { margin-top: 12px; font-size: 20px; }
+.py-you.ok { color: #2f8a4a; }
+.py-you.bad { color: var(--accent); }
+.py .meaning.small { font-size: 16px; font-weight: 400; color: var(--soft); }

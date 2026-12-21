@@ -15,11 +15,12 @@ for (const c of "你好公式长") strokes[c] = JSON.parse(readFileSync(`node_mo
 
 const build = () => buildPackage(words, strokes, cardParts).toCollection();
 
-test("two cards per word, each word carrying only its own stroke data", async () => {
+test("four cards per word, each word carrying only its own stroke data", async () => {
   const col = await build();
   expect(col.notes).toHaveLength(4); // the repeated 你好 is merged into the first
-  expect(col.cards).toHaveLength(8);
-  expect(col.templates.map((t) => t.name)).toEqual(["Meaning", "Pinyin"]);
+  expect(col.cards).toHaveLength(16);
+  // new card types only ever go at the end: existing cards keep their place and their reviews
+  expect(col.templates.map((t) => t.name)).toEqual(["Meaning", "Pinyin", "Hanzi → type pinyin", "Meaning → type pinyin"]);
   const fields = col.notes[0].flds.split("\x1f");
   expect(fields.slice(0, 5)).toEqual(["你好", "nǐ hǎo", "hello", "", ""]);
   expect(Object.keys(JSON.parse(fields[5]))).toEqual(["你", "好"]);

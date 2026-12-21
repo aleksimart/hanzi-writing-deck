@@ -9,13 +9,31 @@
   <body>
     <main>
       <h1>Hanzi Writing Deck</h1>
-      <p>Turns Chinese words into an Anki deck that tests handwriting. Type one word per line, as characters (学习) or pinyin with tone numbers (xue2xi2, lv4 for lǜ).</p>
+      <p>Turns Chinese words into an Anki deck that tests handwriting and pinyin. Type one word per line, as characters (学习) or pinyin with tone numbers (xue2xi2, lv4 for lǜ).</p>
 
       <form id="add">
         <label for="typed">Words</label>
         <textarea id="typed" rows="5" placeholder="学习&#10;xie4xie&#10;lv4" lang="zh" autocapitalize="off" autocomplete="off" spellcheck="false"></textarea>
         <button type="submit" id="lookup" disabled>Loading dictionary…</button>
+        <section class="import" aria-labelledby="import-title">
+          <h2 id="import-title">Or load the words already in Anki</h2>
+          <ol>
+            <li>In Anki on a computer: the deck's gear → <b>Export</b>.</li>
+            <li>Format: <b>Notes in Plain Text</b>.</li>
+            <li>Tick <b>Include unique identifier</b>. Untick <b>Include HTML and media references</b>. Tags don't matter.</li>
+            <li>Choose the saved file:</li>
+          </ol>
+          <input type="file" id="import" aria-label="Anki export file" accept=".txt,.tsv,.csv,text/plain" hidden>
+          <button type="button" id="import-choose">Choose file…</button>
+          <p class="small">Words this page made come back with your edits. Words from other decks go into the Words box, ready to look up.</p>
+        </section>
       </form>
+      <dialog id="import-warning" aria-labelledby="import-warning-title" aria-describedby="iw-1 iw-2">
+        <h2 id="import-warning-title">Before you load</h2>
+        <p id="iw-1">In the list, a word's characters can't be edited. Anki tells words apart by their characters, so changed characters would arrive as a new word, without the old one's reviews.</p>
+        <p id="iw-2">To change a word, remove it and add the right one in the Words box.</p>
+        <form method="dialog"><button value="cancel">Cancel</button> <button id="import-ok" value="ok">Continue</button></form>
+      </dialog>
       <p id="status" role="status" aria-live="polite"></p>
 
       <section id="choices" aria-label="Choose a word"></section>
@@ -42,6 +60,7 @@
 
       <button type="button" id="download" disabled>Download deck</button>
       <p class="small">Import the file into Anki. Importing a newer version updates the same words and keeps their reviews.</p>
+      <p class="small"><b>Imported a deck before the pinyin cards were added?</b> The first time you import a new one, use Anki on a computer and tick <b>Merge note types</b>. Otherwise your existing words are not updated.</p>
       <p class="small">Uses Hanzi Writer, Make Me a Hanzi, CC-CEDICT and wordfreq. <a href="NOTICE.txt">Credits and licences</a>.</p>
     </main>
     <script type="module" src="/src/main.ts"></script>
