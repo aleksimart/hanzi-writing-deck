@@ -3,15 +3,17 @@ import sqlWasm from "sql.js/dist/sql-wasm.wasm?url";
 import { buildPackage, DECK_NAME, guidOf, withDefaults, type CardDefaults, type Strokes, type Word } from "./deck";
 import { cardParts } from "./card-parts";
 import { parseAnkiExport } from "./anki-import";
-import { lookup, parseDict, toMarks, toWord, type Dict, type Entry } from "./lookup";
+import { lookup, matchesSearch, parseDict, toMarks, toWord, typedToMarks, type Dict, type Entry } from "./lookup";
 
 const $ = <T extends HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
 const typed = $<HTMLTextAreaElement>("#typed");
 const lookupButton = $<HTMLButtonElement>("#lookup");
 const downloadButton = $<HTMLButtonElement>("#download");
 const status = $("#status");
+const results = $("#results");
 const choices = $("#choices");
 const list = $("#list");
+const search = $<HTMLInputElement>("#search");
 
 const HAN = /\p{Script=Han}/u;
 const hanOnly = (s: string) => [...s].filter((c) => HAN.test(c)).join("");
@@ -35,10 +37,13 @@ try {
   for (const s of selects) if ([...s.options].some((o) => o.value === saved?.settings?.[s.name])) s.value = saved.settings[s.name];
 } catch {} // unreadable save: start empty
 $("#settings").addEventListener("change", save);
+search.addEventListener("input", render);
 
 $("#clear").addEventListener("click", () => {
   if (!confirm(`Remove all ${words.length} words from this list? Words already imported into Anki stay there.`)) return;
   words.length = 0;
+  results.replaceChildren();
+  for (const old of choices.querySelectorAll(":scope > .note")) old.remove();
   status.textContent = "List cleared.";
   render();
 });
@@ -55,35 +60,43 @@ fetch(`${BASE}dict.tsv`)
     status.textContent = `Could not load the dictionary (${e.message}). Reload the page to try again.`;
   });
 
-/** Adds a word unless the deck already has a note with its ID. */
+/** Adds a word unless the deck already has a note with its ID, or the same characters added by hand (so without a reading). */
 function addWord(w: Word): boolean {
-  if (words.some((o) => guidOf(o) === guidOf(w))) return false;
+  if (words.some((o) => guidOf(o) === guidOf(w) || (o.hanzi === w.hanzi && !o.reading))) return false;
   words.push(w);
+  search.value = ""; // a leftover search could hide the new word
   return true;
 }
 
 $("#add").addEventListener("submit", (event) => {
   event.preventDefault();
-  let added = 0;
-  const notes: string[] = [];
+  const added: string[] = [], blank: string[] = [], already: string[] = [], unmatched: string[] = [];
   for (const line of typed.value.split("\n").map((s) => s.trim()).filter(Boolean)) {
     const matches = lookup(dict, line);
     if (matches.length > 1) showChoice(line, matches);
     else if (matches.length === 1 || HAN.test(line)) {
       const known = matches.length === 1;
       const w = known ? toWord(dict, matches[0]) : { hanzi: hanOnly(line), pinyin: "", meaning: "" };
-      if (!addWord(w)) notes.push(`${w.hanzi} is already in the list.`);
-      else {
-        added++;
-        if (!known) notes.push(`${w.hanzi} is not in the dictionary: fill in its pinyin and meaning.`);
-      }
-    } else notes.push(`No word matches “${line}”.`);
+      (!addWord(w) ? already : known ? added : blank).push(w.hanzi);
+    } else unmatched.push(line);
   }
-  typed.value = "";
-  const waiting = choices.children.length;
-  status.textContent = [`Added ${added} word${added === 1 ? "" : "s"}.`, waiting ? `Choose ${waiting} below.` : "", ...notes]
-    .filter(Boolean)
-    .join(" ");
+  typed.value = unmatched.join("\n"); // kept, to correct
+  status.textContent = "";
+  for (const old of choices.querySelectorAll(":scope > .note")) old.remove();
+  const notes: [string, string[], string][] = [
+    ["ok", added, "Added: %."],
+    ["warn", blank, "Added without pinyin or meaning: %. Not in the dictionary, so open Deck words and fill them in."],
+    ["info", already, "Already in the list: %."],
+    ["bad", unmatched.map((s) => `“${s}”`), "No match for %. Check the spelling, or type the characters to add the word by hand."],
+  ];
+  results.replaceChildren(
+    ...notes.filter(([, items]) => items.length).map(([kind, items, text]) => {
+      const p = document.createElement("p");
+      p.className = `note ${kind}`;
+      p.textContent = text.replace("%", () => items.join(", "));
+      return p;
+    }),
+  );
   render();
 });
 
@@ -132,9 +145,13 @@ function showChoice(line: string, matches: Entry[]) {
     b.dataset.id = id;
     b.setAttribute("aria-pressed", String(inDeck()));
     b.addEventListener("click", () => {
-      if (inDeck()) words.splice(words.findIndex((w) => guidOf(w) === id), 1);
-      else addWord(toWord(dict, e));
-      status.textContent = `${inDeck() ? "Added" : "Removed"} ${e.word}.`;
+      if (inDeck()) {
+        words.splice(words.findIndex((w) => guidOf(w) === id), 1);
+        status.textContent = `Removed ${e.word}.`;
+      } else if (addWord(toWord(dict, e))) {
+        b.dataset.added = `${e.word} (${toMarks(e.pinyin)})`; // render() lists it in the green note
+        status.textContent = "";
+      } else status.textContent = `${e.word} is already in the list, added by hand.`;
       render();
     });
     return b;
@@ -147,7 +164,7 @@ function showChoice(line: string, matches: Entry[]) {
     more.type = "button";
     more.textContent = `Show all ${matches.length}`;
     more.addEventListener("click", () => {
-      options.replaceChildren(...matches.map(option));
+      options.append(...matches.slice(SHOWN).map(option));
       more.remove();
     });
     buttons.push(more);
@@ -156,9 +173,13 @@ function showChoice(line: string, matches: Entry[]) {
   done.type = "button";
   done.className = "done";
   done.textContent = `Done with “${line}”`;
-  done.addEventListener("click", () => box.remove());
+  const added = document.createElement("p");
+  added.className = "note ok";
+  added.setAttribute("role", "status");
+  added.hidden = true;
+  done.addEventListener("click", () => (added.hidden ? box.remove() : box.replaceWith(added))); // the note stays until the next look up
   buttons.push(done);
-  box.append(title, options, ...buttons);
+  box.append(title, options, ...buttons, added);
   choices.append(box);
 }
 
@@ -172,8 +193,11 @@ const FIELDS: [Field, string][] = [
 ];
 
 function render() {
+  const shown = words.filter((w) => matchesSearch(w, search.value)).reverse(); // newest first
+  $("#found").textContent = search.value.trim() ? `${shown.length} of ${words.length} words match.` : "";
+  $("#found").className = search.value.trim() && !shown.length ? "note bad" : "small";
   list.replaceChildren(
-    ...words.map((w) => {
+    ...shown.map((w) => {
       const li = document.createElement("li");
       for (const [key, label] of FIELDS) {
         const l = document.createElement("label");
@@ -188,6 +212,11 @@ function render() {
           w[key] = input.value;
           save();
         });
+        if (key === "pinyin") // the cards compare answers with tone marks, so numbers left here would mark every answer wrong
+          input.addEventListener("change", () => {
+            w.pinyin = input.value = typedToMarks(input.value);
+            save();
+          });
         l.append(input);
         li.append(l);
       }
@@ -206,6 +235,12 @@ function render() {
   );
   for (const b of choices.querySelectorAll<HTMLButtonElement>("button[data-id]"))
     b.setAttribute("aria-pressed", String(words.some((w) => guidOf(w) === b.dataset.id)));
+  for (const box of choices.querySelectorAll(".choice")) {
+    const added = [...box.querySelectorAll<HTMLElement>('[data-added][aria-pressed="true"]')].map((b) => b.dataset.added);
+    const note = box.querySelector<HTMLElement>(".note")!;
+    note.hidden = !added.length;
+    note.textContent = `Added: ${added.join(", ")}.`;
+  }
   $("#count").textContent = String(words.length);
   downloadButton.disabled = $<HTMLButtonElement>("#clear").disabled = !words.length;
   save();

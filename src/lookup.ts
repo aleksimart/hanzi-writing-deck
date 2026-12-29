@@ -23,6 +23,14 @@ export const norm = (pinyin: string) =>
   pinyin.toLowerCase().replace(/u:|ü/g, "v").replace(/[\s5]/g, "");
 const bare = (key: string) => key.replace(/\d/g, "");
 
+/** Whether a deck word contains the search text: in its characters, its meaning or its pinyin (tones ignored). */
+export function matchesSearch(w: Word, typed: string): boolean {
+  const q = typed.trim().toLowerCase();
+  const plain = (s: string) => bare(norm(s.normalize("NFD").replace(/[\u0300\u0301\u0304\u030c]/g, "").normalize("NFC"))).replace(/['’]/g, "");
+  const key = plain(q);
+  return w.hanzi.includes(q) || w.meaning.toLowerCase().includes(q) || (key !== "" && plain(w.pinyin).includes(key));
+}
+
 function add(map: Map<string, Entry[]>, key: string, e: Entry) {
   const list = map.get(key);
   if (list) list.push(e);
@@ -78,6 +86,9 @@ export function toMarks(pinyin: string): string {
     })
     .join(" ");
 }
+
+/** Pinyin typed by hand, with or without spaces: "duo1shao3qian2" -> "duō shǎo qián". Tone marks stay as they are. */
+export const typedToMarks = (typed: string) => toMarks(typed.trim().replace(/([1-5])['’]?(?=[a-zü])/gi, "$1 "));
 
 /** Syllables run together, with an apostrophe before a, e or o: "di4 er4" -> "dì'èr". */
 const joined = (pinyin: string) =>

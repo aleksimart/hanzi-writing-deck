@@ -23,7 +23,7 @@ You write on the writing cards, which check each stroke as you draw. The back sh
 
 1. Type words, one per line: characters (`学习`) or pinyin with or without tones (`xue2xi2`, `xuexi`).
 2. If a line matches several words (for example `ta1` → 他, 她, 它), tick the ones you want.
-3. Check the meaning, hint and context fields, and edit any of them.
+3. Open **Deck words**. Check the meaning, hint and context fields, and edit any of them. The newest word is at the top; **Search your deck** finds a word by characters, pinyin (tones ignored) or meaning.
 4. Tap **Download deck** and open the file in Anki.
 
 **Keep a word's cards on different days:** in Anki, open the deck's **Options** and under **Burying** tick *Bury new siblings*, *Bury review siblings* and *Bury interday learning siblings*. Otherwise, for example, the "pinyin → write" card for a word can show you the answer to its "type pinyin" card. You only need to do this once; it syncs to your phone.
@@ -56,7 +56,7 @@ npm run anki-check
 
 This imports test decks into a temporary Anki collection: one built with the code from before the pinyin cards, then newer ones. It checks that re-importing updates notes without losing reviews, and that "Merge note types" adds the pinyin cards.
 
-**Rebuilding the dictionary:** `npm run dict` regenerates `public/dict.tsv` (the 30,000 most frequent words) from CC-CEDICT and wordfreq. It refuses to write the file if any existing word's note ID would change, because changed IDs make Anki create duplicate cards.
+**Rebuilding the dictionary:** `npm run dict` regenerates `public/dict.tsv` (every CC-CEDICT word, about 114,000, most frequent first) from CC-CEDICT and wordfreq. It refuses to write the file if any existing word's note ID would change, because changed IDs make Anki create duplicate cards.
 
 **Do not change** the deck ID, note type ID or note ID rules in `src/deck.ts`. `src/deck.test.ts` locks them: changing them breaks updates for everyone who has already imported a deck.
 

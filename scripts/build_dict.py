@@ -8,7 +8,7 @@ One line per (simplified word, reading):  word <TAB> pinyin <TAB> reading <TAB> 
 
 Refuses to overwrite a dict.tsv in which any word's note IDs would change, since that duplicates
 notes on the next import (pass --allow-id-changes to override).
-Run: .venv/bin/python scripts/build_dict.py [--top N] [--allow-id-changes]
+Run: .venv/bin/python scripts/build_dict.py [--allow-id-changes]
 """
 import gzip, json, re, sys
 from collections import defaultdict
@@ -41,7 +41,7 @@ def ids(rows):
     return out
 
 
-def build(top=None):
+def build():
     entries = json.load(open("node_modules/cc-cedict/data/dictionary.json", encoding="utf8"))["all"]
     merged = {}  # (word, normalised pinyin) -> [pinyin, meanings]; dict keeps CC-CEDICT order
     for _, word, pinyin, meanings, *_ in entries:
@@ -53,8 +53,6 @@ def build(top=None):
 
     freq = get_frequency_dict("zh")
     words = sorted({w for w, _ in merged}, key=lambda w: -freq.get(w, 0))  # stable: ties keep CC-CEDICT order
-    if top:
-        words = words[:top]
     readings = defaultdict(list)
     for (word, key), entry in merged.items():
         readings[word].append((key, entry))
@@ -85,8 +83,7 @@ def self_check():
 
 if __name__ == "__main__":
     self_check()
-    top = int(sys.argv[sys.argv.index("--top") + 1]) if "--top" in sys.argv else None
-    rows = build(top)
+    rows = build()
     try:
         changed = check_ids(read(OUT), rows)
     except FileNotFoundError:
