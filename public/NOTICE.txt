@@ -50,6 +50,9 @@ The project's own code is under the MIT + No Capture License (MITNC-1.1) in LICE
    Copyright 2015 Chen Wang, Yue Tan, Nicolas Vion, Hugo Pierre Lopez.
    CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/).
    Changed: files renamed. They stay under the same licence.
+   Not from Audio-CMN: the sounds listed in audio-azure/ in this repository, made
+   with Microsoft Azure text to speech (voice zh-CN-XiaoxiaoNeural). The
+   CC BY-SA licence does not cover them.
 
 9. Licence texts
 ----------------

@@ -17,3 +17,7 @@ export function soundRequest(words: Pick<Word, "hanzi" | "reading">[]): { url: s
   while (count > 1 && urlFor(count).length > MAX_URL) count = Math.floor(count * 0.9);
   return { url: urlFor(count), count };
 }
+
+/** The words in an issue made by soundRequest. */
+export const requestedWords = (body: string): Pick<Word, "hanzi" | "reading">[] =>
+  [...body.matchAll(/^- (\p{Script=Han}+)(?: \(([a-z0-9]+)\))?\s*$/gmu)].map(([, hanzi, reading]) => ({ hanzi, ...(reading && { reading }) }));

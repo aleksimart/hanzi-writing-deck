@@ -8,6 +8,7 @@
     "test": "vitest run",
     "strokes": "mkdir -p public/strokes && cp node_modules/hanzi-writer-data/*.json node_modules/hanzi-writer-data/ARPHICPL.TXT public/strokes/",
     "audio": "bash scripts/fetch-audio.sh",
+    "azure": "node scripts/make-azure-audio.ts",
     "predev": "npm run strokes && npm run audio",
     "prebuild": "npm run strokes && npm run audio",
     "anki-check": "mkdir -p out/v1 out/v2 && git archive 1006ab2 src/deck.ts src/card | tar -x -C out/v1 && git archive 33c1e7d src/deck.ts src/card | tar -x -C out/v2 && node scripts/build-test-decks.ts && .venv/bin/python scripts/anki_check.py v1 && .venv/bin/python scripts/anki_check.py v2",

@@ -13,10 +13,10 @@ function numbered(pinyin: string): string | undefined {
 
 /**
  * Names in public/audio (without .mp3) that say this word, best first. A single character uses the syllable its
- * card shows, so 长 cháng and zhǎng each sound right. A word with several readings has no recording of its
- * own to trust: the files don't say which reading was recorded.
+ * card shows, so 长 cháng and zhǎng each sound right. A word with several readings only takes a file made for that
+ * reading ("多少-duo1shao", by scripts/make-azure-audio.ts): the human recordings don't say which one they are.
  */
 export function soundNames(w: Word): string[] {
   const syllable = [...w.hanzi].length === 1 ? numbered(w.pinyin) : undefined;
-  return [...(syllable ? [syllable] : []), ...(w.reading ? [] : [w.hanzi])];
+  return [...(syllable ? [syllable] : []), w.reading ? `${w.hanzi}-${w.reading}` : w.hanzi];
 }

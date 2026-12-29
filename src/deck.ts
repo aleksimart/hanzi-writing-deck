@@ -120,10 +120,12 @@ export function strokesField(hanzi: string, strokes: Strokes): string {
 }
 
 // CC BY-SA: the credit travels with the recordings
-const AUDIO_CREDIT = `The hzw-*.mp3 recordings are from Audio-CMN, https://github.com/hugolpz/audio-cmn/
+const AUDIO_CREDIT = `The hzw-*.mp3 files are recordings from Audio-CMN, https://github.com/hugolpz/audio-cmn/
 by Chen Wang, Yue Tan, Nicolas Vion and Hugo Pierre Lopez (2015).
 Licence: CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/
 Changed: files renamed.
+Except words Audio-CMN lacks: those are a computer voice, Microsoft Azure text to speech, not under that licence.
+They are listed in https://github.com/aleksimart/hanzi-writing-deck/tree/main/audio-azure
 `;
 
 export function buildPackage(words: Word[], strokes: Strokes, parts: CardParts, sounds: Sounds = new Map()): Package {
