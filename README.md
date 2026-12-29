@@ -23,14 +23,14 @@ You write on the writing cards, which check each stroke as you draw. The back sh
 
 1. Type words, one per line: characters (`学习`) or pinyin with or without tones (`xue2xi2`, `xuexi`).
 2. If a line matches several words (for example `ta1` → 他, 她, 它), tick the ones you want.
-3. Open **Deck words**. Check the meaning, hint and context fields, and edit any of them. The newest word is at the top; **Search your deck** finds a word by characters, pinyin (tones ignored) or meaning.
+3. Under **Deck words**, tap a word to check or edit its pinyin, meaning, hint and context. The newest word is at the top; **Search your deck** finds a word by characters, pinyin (tones ignored) or meaning.
 4. Tap **Download deck** and open the file in Anki.
 
 **Keep a word's cards on different days:** in Anki, open the deck's **Options** and under **Burying** tick *Bury new siblings*, *Bury review siblings* and *Bury interday learning siblings*. Otherwise, for example, the "pinyin → write" card for a word can show you the answer to its "type pinyin" card. You only need to do this once; it syncs to your phone.
 
 **Imported a deck before the pinyin cards were added?** The first time you import a new one, use Anki on a computer (version 23.10 or newer) and tick **Merge note types** in the import window. Your existing cards and their reviews stay, and each word gains its two pinyin cards. Without the tick, Anki leaves your existing words unchanged and puts new words into a second note type called "Hanzi Writing+". After this one import, later imports need no tick, on any device.
 
-**Words already in Anki:** export them from Anki on a computer (the deck's gear → Export → *Notes in Plain Text*, with *Include unique identifier* ticked and *Include HTML and media references* unticked; tags don't matter), then choose the file under the Words box. Words this page made come back with your edits and keep their note IDs, so a new download updates them rather than duplicating them. Words from other decks go into the Words box, ready to look up.
+**Words already in Anki:** export them from Anki on a computer (the deck's gear → Export → *Notes in Plain Text*, with *Include unique identifier* ticked and *Include HTML and media references* unticked; tags don't matter), then tap **Load from Anki** beside Look up and choose the file. Words this page made come back with your edits and keep their note IDs, so a new download updates them rather than duplicating them. Words from other decks go into the Words box, ready to look up.
 
 **Adding more words later:** the page remembers your list and settings in this browser, so come back, add words and download again. Anki updates the words you already have and keeps their review history; only the new words are added. **Clear list** starts over (it asks first, and never touches Anki). The saved list stays on one device; clearing browser data deletes it, and iPhone Safari deletes it after 7 days without a visit unless the page is on your home screen.
 

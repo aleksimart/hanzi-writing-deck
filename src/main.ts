@@ -39,6 +39,13 @@ try {
 $("#settings").addEventListener("change", save);
 search.addEventListener("input", render);
 
+for (const b of document.querySelectorAll<HTMLButtonElement>("button[aria-controls]"))
+  b.addEventListener("click", () => {
+    const panel = document.getElementById(b.getAttribute("aria-controls")!)!;
+    panel.hidden = !panel.hidden;
+    b.setAttribute("aria-expanded", String(!panel.hidden));
+  });
+
 $("#clear").addEventListener("click", () => {
   if (!confirm(`Remove all ${words.length} words from this list? Words already imported into Anki stay there.`)) return;
   words.length = 0;
@@ -85,7 +92,7 @@ $("#add").addEventListener("submit", (event) => {
   for (const old of choices.querySelectorAll(":scope > .note")) old.remove();
   const notes: [string, string[], string][] = [
     ["ok", added, "Added: %."],
-    ["warn", blank, "Added without pinyin or meaning: %. Not in the dictionary, so open Deck words and fill them in."],
+    ["warn", blank, "Added without pinyin or meaning: %. Not in the dictionary, so open them under Deck words and fill them in."],
     ["info", already, "Already in the list: %."],
     ["bad", unmatched.map((s) => `“${s}”`), "No match for %. Check the spelling, or type the characters to add the word by hand."],
   ];
@@ -183,53 +190,113 @@ function showChoice(line: string, matches: Entry[]) {
   choices.append(box);
 }
 
-type Field = "hanzi" | "pinyin" | "meaning" | "hint" | "context";
+type Field = "pinyin" | "meaning" | "hint" | "context";
 const FIELDS: [Field, string][] = [
-  ["hanzi", "Characters"],
   ["pinyin", "Pinyin"],
   ["meaning", "Meaning"],
   ["hint", "Hint (pinyin card)"],
   ["context", "Context word (pinyin card)"],
 ];
 
+/** A word in practice squares. Each square shows plain text until its strokes are drawn. */
+function squares(hanzi: string) {
+  const row = document.createElement("span");
+  row.className = "squares";
+  row.lang = "zh";
+  for (const c of hanzi) {
+    const square = document.createElement("span");
+    square.className = "square";
+    const text = document.createElement("span");
+    text.textContent = c;
+    square.append(text);
+    row.append(square);
+    if (HAN.test(c)) onScreen.observe(square);
+  }
+  return row;
+}
+
+// Strokes load only for squares near the screen: a long deck would otherwise fetch hundreds of files at once.
+const onScreen = new IntersectionObserver(
+  (entries) => {
+    for (const { isIntersecting, target } of entries) {
+      if (!isIntersecting) continue;
+      onScreen.unobserve(target);
+      strokeData(target.textContent!).then((data) => data && draw(target, data.strokes), () => {}); // offline: the text stays
+    }
+  },
+  { rootMargin: "300px" },
+);
+
+function draw(square: Element, strokes: string[]) {
+  const make = (tag: string, attrs: Record<string, string>) => {
+    const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+    return el;
+  };
+  const svg = make("svg", { viewBox: "0 0 1024 1024", "aria-hidden": "true" });
+  const glyph = make("g", { transform: "translate(0 900) scale(1 -1)" }); // the data's y axis points up
+  glyph.append(...strokes.map((d) => make("path", { d })));
+  svg.append(make("path", { class: "guide", d: "M512 0V1024M0 512H1024M0 0L1024 1024M1024 0L0 1024" }), glyph);
+  square.append(svg);
+  square.classList.add("drawn");
+}
+
 function render() {
+  onScreen.disconnect(); // the squares it watched are about to be replaced
+  $("#newest").replaceChildren(squares(words.at(-1)?.hanzi || "学习"));
   const shown = words.filter((w) => matchesSearch(w, search.value)).reverse(); // newest first
-  $("#found").textContent = search.value.trim() ? `${shown.length} of ${words.length} words match.` : "";
+  $("#found").textContent = search.value.trim() ? `${shown.length} of ${words.length} words match.` : words.length ? "" : "No words yet. Look one up above and it appears here.";
   $("#found").className = search.value.trim() && !shown.length ? "note bad" : "small";
   list.replaceChildren(
     ...shown.map((w) => {
       const li = document.createElement("li");
+      const details = document.createElement("details");
+      const summary = document.createElement("summary");
+      const text = document.createElement("span");
+      text.className = "text";
+      const pinyin = document.createElement("b");
+      const meaning = document.createElement("span");
+      text.append(pinyin, meaning);
+      const describe = () => {
+        pinyin.textContent = w.pinyin || "No pinyin";
+        meaning.textContent = w.meaning || "No meaning";
+      };
+      describe();
+      summary.append(squares(w.hanzi), text);
+      const fields = document.createElement("div");
+      fields.className = "fields";
       for (const [key, label] of FIELDS) {
         const l = document.createElement("label");
-        if (key === "meaning") l.className = "wide";
         l.textContent = label;
         const input = document.createElement("input");
         input.name = key;
         input.value = w[key] ?? "";
-        if (key === "hanzi" || key === "context") input.lang = "zh";
-        input.readOnly = key === "hanzi"; // the characters are the word's ID in Anki: see the warning before an import
+        if (key === "context") input.lang = "zh";
         input.addEventListener("input", () => {
           w[key] = input.value;
+          describe();
           save();
         });
         if (key === "pinyin") // the cards compare answers with tone marks, so numbers left here would mark every answer wrong
           input.addEventListener("change", () => {
             w.pinyin = input.value = typedToMarks(input.value);
+            describe();
             save();
           });
         l.append(input);
-        li.append(l);
+        fields.append(l);
       }
       const remove = document.createElement("button");
       remove.type = "button";
       remove.className = "remove";
-      remove.textContent = "Remove";
+      remove.textContent = "Remove word";
       remove.setAttribute("aria-label", `Remove ${w.hanzi}`);
       remove.addEventListener("click", () => {
         words.splice(words.indexOf(w), 1);
         render();
       });
-      li.append(remove);
+      details.append(summary, fields, remove);
+      li.append(details);
       return li;
     }),
   );
@@ -246,15 +313,28 @@ function render() {
   save();
 }
 
+/** One character's stroke data, or null if the data set lacks it. */
+const strokeCache = new Map<string, Promise<{ strokes: string[] } | null>>();
+function strokeData(c: string) {
+  let data = strokeCache.get(c);
+  if (!data) {
+    data = fetch(`${BASE}strokes/${encodeURIComponent(c)}.json`).then((r) =>
+      // the dev server answers a missing file with the page itself, so a body that isn't JSON counts as missing too
+      r.ok ? r.json().catch(() => null) : null,
+    );
+    data.catch(() => strokeCache.delete(c)); // a dropped connection is worth another try
+    strokeCache.set(c, data);
+  }
+  return data;
+}
+
 /** Stroke data for these characters; any the data set lacks are listed instead. */
 async function loadStrokes(chars: string[]) {
   const strokes: Strokes = {};
   const missing: string[] = [];
   await Promise.all(
     chars.map(async (c) => {
-      const r = await fetch(`${BASE}strokes/${encodeURIComponent(c)}.json`);
-      // the dev server answers a missing file with the page itself, so a body that isn't JSON counts as missing too
-      const data = r.ok ? await r.json().catch(() => null) : null;
+      const data = await strokeData(c);
       if (data) strokes[c] = data;
       else missing.push(c);
     }),
@@ -288,6 +368,7 @@ downloadButton.addEventListener("click", async () => {
       `Downloaded ${deckWords.length} words (${Math.round(bytes.length / 1024)} KB).`,
       missing.length ? `No stroke data for ${missing.join(" ")}: cards skip those characters.` : "",
       blank.length ? `Missing pinyin or meaning: ${blank.join(" ")}.` : "",
+      "If you last imported a deck before the pinyin cards were added, import this one on a computer with Merge note types ticked.",
     ]
       .filter(Boolean)
       .join(" ");

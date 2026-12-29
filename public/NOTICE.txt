@@ -6,7 +6,7 @@ The project's own code is under the MIT licence in LICENSE.
 
 1. Hanzi Writer v3.7.3 (inlined in every card)
    https://github.com/chanind/hanzi-writer
-   Copyright (c) 2014 David Chanin. MIT licence (text in section 7).
+   Copyright (c) 2014 David Chanin. MIT licence (text in section 8).
 
 2. Stroke data: hanzi-writer-data 2.0.1 (served from strokes/, copied into each note)
    https://github.com/chanind/hanzi-writer-data
@@ -40,7 +40,12 @@ The project's own code is under the MIT licence in LICENSE.
    https://github.com/ImGajeed76/ankipack   -  MIT licence, text below
    https://github.com/sql-js/sql.js           -  MIT licence, text below
 
-7. Licence texts
+7. Figtree (the page's headings and buttons)
+   https://github.com/erikdkennedy/figtree
+   Copyright 2022 The Figtree Project Authors.
+   SIL Open Font License 1.1; full text in FIGTREE-OFL.txt.
+
+8. Licence texts
 ----------------
 
 --- Hanzi Writer ---
