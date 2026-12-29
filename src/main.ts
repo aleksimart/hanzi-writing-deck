@@ -4,6 +4,7 @@ import { soundNames } from "./audio";
 import { buildPackage, DECK_NAME, guidOf, withDefaults, type CardDefaults, type Sounds, type Strokes, type Word } from "./deck";
 import { cardParts } from "./card-parts";
 import { parseAnkiExport } from "./anki-import";
+import { soundRequest } from "./request";
 import { lookup, matchesSearch, parseDict, toMarks, toWord, typedToMarks, type Dict, type Entry } from "./lookup";
 
 const $ = <T extends HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
@@ -91,6 +92,36 @@ async function audioFile(name: string) {
   if (r.headers.get("content-type")?.includes("html")) throw new Error("the recordings are missing; restart npm run dev");
   return r;
 }
+
+// Asking for sounds: with the filter on, every word shown has a checkbox. Ticked unless listed here.
+const unticked = new Set<string>();
+const requestLink = $<HTMLAnchorElement>("#request-link");
+const tickAll = $<HTMLButtonElement>("#request-all");
+let askable: Word[] = []; // the silent words shown
+const ticked = () => askable.filter((w) => !unticked.has(guidOf(w)));
+function updateRequest() {
+  $("#request").hidden = !askable.length;
+  const picked = ticked();
+  const { url, count } = soundRequest(picked);
+  requestLink.textContent = `Request sound for ${count < picked.length ? `the first ${count} of ${picked.length}` : count} word${picked.length === 1 ? "" : "s"}`;
+  if (picked.length) requestLink.href = url;
+  else requestLink.removeAttribute("href"); // no longer a link: can't be clicked or focused
+  tickAll.textContent = picked.length ? "Untick all" : "Tick all";
+}
+tickAll.addEventListener("click", () => {
+  const tick = !ticked().length;
+  for (const w of askable) tick ? unticked.delete(guidOf(w)) : unticked.add(guidOf(w));
+  render();
+});
+requestLink.addEventListener("click", () => {
+  const picked = ticked();
+  const sent = picked.slice(0, soundRequest(picked).count);
+  // after the link has opened: untick what went into this issue, so a long list's next click asks for the rest
+  setTimeout(() => {
+    for (const w of sent) unticked.add(guidOf(w));
+    render();
+  });
+});
 
 const recordingsLoaded = audioFile("index.txt")
   .then((r) => r.text())
@@ -286,6 +317,8 @@ function render() {
   $("#newest").replaceChildren(squares(words.at(-1)?.hanzi || "学习"));
   countSilent();
   const shown = words.filter((w) => matchesSearch(w, search.value) && (!onlySilent() || isSilent(w))).reverse(); // newest first
+  askable = onlySilent() ? shown : [];
+  updateRequest();
   $("#found").textContent = search.value.trim() || onlySilent() ? `${shown.length} of ${words.length} words ${onlySilent() ? "have no sound" : "match"}${onlySilent() && search.value.trim() ? " and match" : ""}.` : words.length ? "" : "No words yet. Look one up above and it appears here.";
   $("#found").className = search.value.trim() && !shown.length ? "note bad" : "small";
   list.replaceChildren(
@@ -343,6 +376,17 @@ function render() {
         render();
       });
       details.append(summary, fields, remove);
+      if (onlySilent()) {
+        const tick = document.createElement("input");
+        tick.type = "checkbox";
+        tick.checked = !unticked.has(guidOf(w));
+        tick.setAttribute("aria-label", `Request sound for ${w.hanzi}`);
+        tick.addEventListener("change", () => {
+          tick.checked ? unticked.delete(guidOf(w)) : unticked.add(guidOf(w));
+          updateRequest();
+        });
+        li.append(tick);
+      }
       li.append(details);
       return li;
     }),

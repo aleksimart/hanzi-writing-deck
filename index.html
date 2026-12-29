@@ -77,6 +77,13 @@
           <input type="search" id="search" placeholder="学, xuexi or study" autocapitalize="off" autocomplete="off" spellcheck="false">
           <button type="button" id="silent" aria-pressed="false" hidden><svg class="muted" aria-hidden="true"><use href="#muted" /></svg><span></span></button>
         </div>
+        <div id="request" class="panel" hidden>
+          <p>Ask for the missing sounds: tick the words you want. They all go into one public GitHub issue, which you can check before you submit it. You need a GitHub account.</p>
+          <div class="row">
+            <a id="request-link" class="button main" target="_blank" rel="noopener"></a>
+            <button type="button" id="request-all"></button>
+          </div>
+        </div>
         <p id="sound-error" class="note bad" role="status" hidden></p>
         <p id="found" class="small" role="status"></p>
         <ol id="list"></ol>

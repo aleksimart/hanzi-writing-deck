@@ -4,7 +4,7 @@ A web page that turns a list of Chinese words into an Anki deck for practising h
 
 **Use it here: https://aleksimart.github.io/hanzi-writing-deck/**
 
-It runs entirely in your browser: no account, no server, and your word list never leaves your device.
+It runs entirely in your browser: no account, no server, and your word list never leaves your device unless you choose to request sounds (see below).
 
 ## What you get
 
@@ -16,7 +16,7 @@ Each word becomes four cards, or five if there is a recording of it:
 - **Meaning → type pinyin:** you see the English meaning and type the pinyin.
 - **Sound → type pinyin:** you hear the word and type the pinyin. Type each syllable's own tone, as in a dictionary: 你好 is `ni3hao3`, though it sounds like *ní hǎo*.
 
-The back of every card plays the word, spoken by a person, if there is a recording: about 9 in 10 of the 1,000 most common words. Words with several readings (多少 *duō shǎo* / *duō shao*) and neutral-tone characters (了 *le*) have none. In the list, a red icon marks the words without sound, and **No sound** shows only those.
+The back of every card plays the word, spoken by a person, if there is a recording: about 9 in 10 of the 1,000 most common words. Words with several readings (多少 *duō shǎo* / *duō shao*) and neutral-tone characters (了 *le*) have none. In the list, a red icon marks the words without sound, and **No sound** shows only those. There you can tick words and ask for their sound: they all go into one public GitHub issue, which you check and submit yourself.
 
 Type pinyin with tone numbers: `xue2xi2`, `lv4` or `lu:4` for lǜ. A neutral tone can be typed as 5 or left out (`xie4xie5` or `xie4xie`). Spaces and capitals don't matter.
 
