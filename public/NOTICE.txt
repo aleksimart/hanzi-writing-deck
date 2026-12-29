@@ -2,7 +2,7 @@ Hanzi Writing deck builder: third-party notices
 ================================================
 
 The page and the Anki decks it builds contain the following third-party work.
-The project's own code is under the MIT licence in LICENSE.
+The project's own code is under the MIT + No Capture License (MITNC-1.1) in LICENSE.
 
 1. Hanzi Writer v3.7.3 (inlined in every card)
    https://github.com/chanind/hanzi-writer

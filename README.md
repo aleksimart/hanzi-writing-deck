@@ -62,4 +62,4 @@ This imports test decks into a temporary Anki collection: one built with the cod
 
 ## Licence
 
-The project's own code is MIT (see `LICENSE`). It builds on Hanzi Writer, its stroke data (Arphic Public License), Make Me a Hanzi radicals (LGPL), CC-CEDICT (CC BY-SA 3.0) and wordfreq (CC BY-SA 4.0). See [`public/NOTICE.txt`](public/NOTICE.txt) for details.
+The project's own code is source-available under the MIT + No Capture License, MITNC-1.1 (see [`LICENSE`](LICENSE)). Versions up to and including the page redesign were released under MIT and stay under it. It builds on Hanzi Writer, its stroke data (Arphic Public License), Make Me a Hanzi radicals (LGPL), CC-CEDICT (CC BY-SA 3.0) and wordfreq (CC BY-SA 4.0). See [`public/NOTICE.txt`](public/NOTICE.txt) for details.
