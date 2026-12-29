@@ -1,6 +1,7 @@
 import initSqlJs from "sql.js";
 import sqlWasm from "sql.js/dist/sql-wasm.wasm?url";
-import { buildPackage, DECK_NAME, guidOf, withDefaults, type CardDefaults, type Strokes, type Word } from "./deck";
+import { soundNames } from "./audio";
+import { buildPackage, DECK_NAME, guidOf, withDefaults, type CardDefaults, type Sounds, type Strokes, type Word } from "./deck";
 import { cardParts } from "./card-parts";
 import { parseAnkiExport } from "./anki-import";
 import { lookup, matchesSearch, parseDict, toMarks, toWord, typedToMarks, type Dict, type Entry } from "./lookup";
@@ -20,6 +21,7 @@ const hanOnly = (s: string) => [...s].filter((c) => HAN.test(c)).join("");
 const BASE = import.meta.env.BASE_URL;
 
 let dict: Dict;
+let recordings: Set<string> | undefined; // the names in public/audio, once loaded
 const words: Word[] = [];
 const selects = [...document.querySelectorAll<HTMLSelectElement>("#settings select")];
 
@@ -38,6 +40,21 @@ try {
 } catch {} // unreadable save: start empty
 $("#settings").addEventListener("change", save);
 search.addEventListener("input", render);
+
+const silentButton = $<HTMLButtonElement>("#silent");
+const onlySilent = () => silentButton.getAttribute("aria-pressed") === "true";
+silentButton.addEventListener("click", () => {
+  silentButton.setAttribute("aria-pressed", String(!onlySilent()));
+  render();
+});
+/** Whether no recording says this word. False until the list of recordings has loaded. */
+const isSilent = (w: Word) => !!recordings && !soundNames(w).some((n) => recordings!.has(n));
+function countSilent() {
+  const count = words.filter(isSilent).length;
+  silentButton.hidden = !count;
+  if (!count) silentButton.setAttribute("aria-pressed", "false");
+  silentButton.querySelector("span")!.textContent = `No sound (${count})`;
+}
 
 for (const b of document.querySelectorAll<HTMLButtonElement>("button[aria-controls]"))
   b.addEventListener("click", () => {
@@ -67,11 +84,33 @@ fetch(`${BASE}dict.tsv`)
     status.textContent = `Could not load the dictionary (${e.message}). Reload the page to try again.`;
   });
 
+/** A file from public/audio. A dev server started before the recordings were there answers with the page itself. */
+async function audioFile(name: string) {
+  const r = await fetch(`${BASE}audio/${encodeURIComponent(name)}`);
+  if (!r.ok) throw new Error(`the recordings did not load, HTTP ${r.status}`);
+  if (r.headers.get("content-type")?.includes("html")) throw new Error("the recordings are missing; restart npm run dev");
+  return r;
+}
+
+const recordingsLoaded = audioFile("index.txt")
+  .then((r) => r.text())
+  .then((text) => {
+    recordings = new Set(text.trim().split("\n"));
+    render();
+    return recordings;
+  });
+recordingsLoaded.catch((e: Error) => {
+  // without this, no icons would look like every word has a sound
+  $("#sound-error").textContent = `Can't tell which words have sound: ${e.message}.`;
+  $("#sound-error").hidden = false;
+});
+
 /** Adds a word unless the deck already has a note with its ID, or the same characters added by hand (so without a reading). */
 function addWord(w: Word): boolean {
   if (words.some((o) => guidOf(o) === guidOf(w) || (o.hanzi === w.hanzi && !o.reading))) return false;
   words.push(w);
-  search.value = ""; // a leftover search could hide the new word
+  search.value = ""; // a leftover search or filter could hide the new word
+  silentButton.setAttribute("aria-pressed", "false");
   return true;
 }
 
@@ -227,12 +266,13 @@ const onScreen = new IntersectionObserver(
   { rootMargin: "300px" },
 );
 
+function make(tag: string, attrs: Record<string, string>) {
+  const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+  return el;
+}
+
 function draw(square: Element, strokes: string[]) {
-  const make = (tag: string, attrs: Record<string, string>) => {
-    const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
-    for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
-    return el;
-  };
   const svg = make("svg", { viewBox: "0 0 1024 1024", "aria-hidden": "true" });
   const glyph = make("g", { transform: "translate(0 900) scale(1 -1)" }); // the data's y axis points up
   glyph.append(...strokes.map((d) => make("path", { d })));
@@ -244,8 +284,9 @@ function draw(square: Element, strokes: string[]) {
 function render() {
   onScreen.disconnect(); // the squares it watched are about to be replaced
   $("#newest").replaceChildren(squares(words.at(-1)?.hanzi || "学习"));
-  const shown = words.filter((w) => matchesSearch(w, search.value)).reverse(); // newest first
-  $("#found").textContent = search.value.trim() ? `${shown.length} of ${words.length} words match.` : words.length ? "" : "No words yet. Look one up above and it appears here.";
+  countSilent();
+  const shown = words.filter((w) => matchesSearch(w, search.value) && (!onlySilent() || isSilent(w))).reverse(); // newest first
+  $("#found").textContent = search.value.trim() || onlySilent() ? `${shown.length} of ${words.length} words ${onlySilent() ? "have no sound" : "match"}${onlySilent() && search.value.trim() ? " and match" : ""}.` : words.length ? "" : "No words yet. Look one up above and it appears here.";
   $("#found").className = search.value.trim() && !shown.length ? "note bad" : "small";
   list.replaceChildren(
     ...shown.map((w) => {
@@ -257,12 +298,17 @@ function render() {
       const pinyin = document.createElement("b");
       const meaning = document.createElement("span");
       text.append(pinyin, meaning);
+      const muted = make("svg", { class: "muted", role: "img", "aria-label": "No sound" });
+      const tip = make("title", {});
+      tip.textContent = "No recording of this word, so its cards have no sound";
+      muted.append(tip, make("use", { href: "#muted" }));
       const describe = () => {
+        muted.toggleAttribute("hidden", !isSilent(w));
         pinyin.textContent = w.pinyin || "No pinyin";
         meaning.textContent = w.meaning || "No meaning";
       };
       describe();
-      summary.append(squares(w.hanzi), text);
+      summary.append(squares(w.hanzi), text, muted);
       const fields = document.createElement("div");
       fields.className = "fields";
       for (const [key, label] of FIELDS) {
@@ -281,6 +327,7 @@ function render() {
           input.addEventListener("change", () => {
             w.pinyin = input.value = typedToMarks(input.value);
             describe();
+            countSilent(); // a character's sound follows its pinyin
             save();
           });
         l.append(input);
@@ -342,6 +389,20 @@ async function loadStrokes(chars: string[]) {
   return { strokes, missing };
 }
 
+/** The best recording there is of each word. Words without one are simply absent. */
+async function loadSounds(deckWords: Word[]) {
+  const available = await recordingsLoaded;
+  const names = new Set(deckWords.map((w) => soundNames(w).find((n) => available.has(n))).filter((n) => n !== undefined));
+  const sounds: Sounds = new Map();
+  await Promise.all(
+    [...names].map(async (name) => {
+      // a failure stops the download: a deck without the sound would replace the one already in Anki with nothing
+      sounds.set(name, new Uint8Array(await (await audioFile(`${name}.mp3`)).arrayBuffer()));
+    }),
+  );
+  return sounds;
+}
+
 downloadButton.addEventListener("click", async () => {
   const deckWords = words.filter((w) => HAN.test(w.hanzi));
   if (!deckWords.length) {
@@ -353,11 +414,12 @@ downloadButton.addEventListener("click", async () => {
   status.textContent = "Building the deck…";
   try {
     const chars = [...new Set(deckWords.map((w) => hanOnly(w.hanzi)).join(""))];
-    const [SQL, { strokes, missing }] = await Promise.all([
+    const [SQL, { strokes, missing }, sounds] = await Promise.all([
       initSqlJs({ locateFile: () => sqlWasm }),
       loadStrokes(chars),
+      loadSounds(deckWords),
     ]);
-    const bytes = await buildPackage(deckWords, strokes, withDefaults(cardParts, defaults)).toUint8Array(SQL);
+    const bytes = await buildPackage(deckWords, strokes, withDefaults(cardParts, defaults), sounds).toUint8Array(SQL);
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([bytes as Uint8Array<ArrayBuffer>], { type: "application/octet-stream" }));
     a.download = `${DECK_NAME}.apkg`;
@@ -368,7 +430,7 @@ downloadButton.addEventListener("click", async () => {
       `Downloaded ${deckWords.length} words (${Math.round(bytes.length / 1024)} KB).`,
       missing.length ? `No stroke data for ${missing.join(" ")}: cards skip those characters.` : "",
       blank.length ? `Missing pinyin or meaning: ${blank.join(" ")}.` : "",
-      "If you last imported a deck before the pinyin cards were added, import this one on a computer with Merge note types ticked.",
+      "If you last imported a deck before the sound was added, import this one on a computer with Merge note types ticked and Update notes set to Always.",
     ]
       .filter(Boolean)
       .join(" ");

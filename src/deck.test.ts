@@ -15,15 +15,22 @@ for (const c of "你好公式长") strokes[c] = JSON.parse(readFileSync(`node_mo
 
 const build = () => buildPackage(words, strokes, cardParts).toCollection();
 
-test("four cards per word, each word carrying only its own stroke data", async () => {
+test("four cards per word without a recording, each word carrying only its own stroke data", async () => {
   const col = await build();
   expect(col.notes).toHaveLength(4); // the repeated 你好 is merged into the first
   expect(col.cards).toHaveLength(16);
   // new card types only ever go at the end: existing cards keep their place and their reviews
-  expect(col.templates.map((t) => t.name)).toEqual(["Meaning", "Pinyin", "Hanzi → type pinyin", "Meaning → type pinyin"]);
+  expect(col.templates.map((t) => t.name)).toEqual(["Meaning", "Pinyin", "Hanzi → type pinyin", "Meaning → type pinyin", "Sound → type pinyin"]);
   const fields = col.notes[0].flds.split("\x1f");
   expect(fields.slice(0, 5)).toEqual(["你好", "nǐ hǎo", "hello", "", ""]);
   expect(Object.keys(JSON.parse(fields[5]))).toEqual(["你", "好"]);
+});
+
+test("a word with a recording carries it and gets a listening card", async () => {
+  const sounds = new Map([["你好", new Uint8Array([1])], ["chang2", new Uint8Array([2])], ["长", new Uint8Array([3])]]);
+  const col = await buildPackage(words, strokes, cardParts, sounds).toCollection();
+  expect(col.notes.map((n) => n.flds.split("\x1f")[6])).toEqual(["[sound:hzw-你好.mp3]", "", "[sound:hzw-chang2.mp3]", ""]);
+  expect(col.cards).toHaveLength(18);
 });
 
 test("the note type carries the whole card: styling and every script", () => {

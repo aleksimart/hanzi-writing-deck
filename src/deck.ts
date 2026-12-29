@@ -1,4 +1,5 @@
 import { Deck, Note, Notetype, Package } from "ankipack";
+import { soundNames } from "./audio.ts";
 
 export interface Word {
   hanzi: string;
@@ -16,6 +17,9 @@ export interface Word {
 
 /** Hanzi Writer stroke data per character, as in hanzi-writer-data's <char>.json. */
 export type Strokes = Record<string, unknown>;
+
+/** Recordings by their name in public/audio, without .mp3: "学习", "chang2". */
+export type Sounds = Map<string, Uint8Array>;
 
 /** The card template's source files (src/card), passed in so the page and the tests can load them their own way. */
 export interface CardParts {
@@ -52,6 +56,9 @@ const TYPE_PROMPTS = {
   "Meaning → type pinyin": '<div class="meaning">{{Meaning}}</div>',
 };
 
+// {{#Audio}}: a word without a recording gets no listening card
+const LISTEN_PROMPT = '<div class="meaning">Listen, then type the pinyin</div><div class="sound">{{Audio}}</div>';
+
 const script = (js: string) => `<script>${js}</script>`;
 
 export function makeNotetype(p: CardParts): Notetype {
@@ -62,7 +69,7 @@ export function makeNotetype(p: CardParts): Notetype {
     name: "Hanzi Writing",
     css: p.css,
     // The order of fields and templates is fixed too: Anki can't update notes once their note type changes shape,
-    // unless the import ticks "Merge note types" (needed once, for decks from before the pinyin cards).
+    // unless the import ticks "Merge note types" and sets "Update notes" to "Always" (needed once, for decks from before the pinyin cards or the sound).
     fields: [
       { name: "Hanzi" },
       { name: "Pinyin" },
@@ -70,6 +77,7 @@ export function makeNotetype(p: CardParts): Notetype {
       { name: "Hint" },
       { name: "Context" },
       { name: "Stroke data", plainText: true },
+      { name: "Audio" },
     ],
     templates: [
       ...Object.entries(WRITE_PROMPTS).map(([name, prompt]) => ({
@@ -82,6 +90,11 @@ export function makeNotetype(p: CardParts): Notetype {
         questionFormat: p.pinyinFrontHtml.replace("<!--PROMPT-->", prompt) + script(p.pinyin),
         answerFormat: pinyinBack,
       })),
+      {
+        name: "Sound → type pinyin",
+        questionFormat: `{{#Audio}}${p.pinyinFrontHtml.replace("<!--PROMPT-->", LISTEN_PROMPT)}${script(p.pinyin)}{{/Audio}}`,
+        answerFormat: pinyinBack,
+      },
     ],
   });
 }
@@ -106,24 +119,36 @@ export function strokesField(hanzi: string, strokes: Strokes): string {
   return JSON.stringify(own);
 }
 
-export function buildPackage(words: Word[], strokes: Strokes, parts: CardParts): Package {
+// CC BY-SA: the credit travels with the recordings
+const AUDIO_CREDIT = `The hzw-*.mp3 recordings are from Audio-CMN, https://github.com/hugolpz/audio-cmn/
+by Chen Wang, Yue Tan, Nicolas Vion and Hugo Pierre Lopez (2015).
+Licence: CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/
+Changed: files renamed.
+`;
+
+export function buildPackage(words: Word[], strokes: Strokes, parts: CardParts, sounds: Sounds = new Map()): Package {
   const notetype = makeNotetype(parts);
   const deck = new Deck({ id: DECK_ID, name: DECK_NAME, config: null });
   const seen = new Set<string>();
+  const used = new Set<string>();
   for (const w of words) {
     const guid = guidOf(w);
     if (seen.has(guid)) continue; // the same word twice in a list: keep the first
     seen.add(guid);
+    const sound = soundNames(w).find((n) => sounds.has(n));
+    if (sound) used.add(sound);
     deck.addNote(
       new Note({
         notetype,
         guid,
-        fields: [w.hanzi, w.pinyin, w.meaning, w.hint ?? "", w.context ?? "", strokesField(w.hanzi, strokes)],
+        fields: [w.hanzi, w.pinyin, w.meaning, w.hint ?? "", w.context ?? "", strokesField(w.hanzi, strokes), sound ? `[sound:hzw-${sound}.mp3]` : ""],
       }),
     );
   }
   const pkg = new Package();
   pkg.addDeck(deck);
   pkg.addMedia("_hw_ARPHICPL.txt", new TextEncoder().encode(parts.licence)); // leading _ stops Check Media deleting it
+  for (const name of used) pkg.addMedia(`hzw-${name}.mp3`, sounds.get(name)!);
+  if (used.size) pkg.addMedia("_hw_AUDIO.txt", new TextEncoder().encode(AUDIO_CREDIT));
   return pkg;
 }
